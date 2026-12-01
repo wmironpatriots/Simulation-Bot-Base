@@ -18,6 +18,8 @@ import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.epilogue.Logged;
 
+import org.wpilib.command3.StateMachine;
+
 public class Superstructure implements Mechanism {
     
     @Logged(name = "Arm")
@@ -29,10 +31,28 @@ public class Superstructure implements Mechanism {
     @Logged(name = "Elevator")
     private final ElevatorIO mElevator;
 
+     
+
     private Superstructure(ArmIO mArm, IntakeIO intake, ElevatorIO elevator) {
         this.mArm = mArm;
         this.mIntake = intake;
         this.mElevator = elevator;
+
+        StateMachine sm = new StateMachine("States");
+
+        //I am confused about what to put in the addStates for statemachines
+        //so gonna ask at next meeting
+        var stowState = sm.addState(mArm.zero(),mIntake.zero(),mElevator.zero());
+        var intakeState = sm.addState(mArm.zero(),mIntake.zero(),mElevator.zero());
+        var scoringState = sm.addState(mArm.zero(),mIntake.zero(),mElevator.zero());
+
+        stowState.switchTo(intakeState).when(mDriverController.L3());
+        stowState.switchTo(scoringState).when(mDriverController.L4());
+
+        intakeState.switchTo(stowState).whenComplete();
+        scoringState.switchTo(stowState).whenComplete();
+        
+        sm.setInitialState(stowState);
     }
 
     public static Superstructure create() {
